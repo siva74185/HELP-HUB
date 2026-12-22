@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<title>{% block title %}HELP HUB{% endblock %}</title>
+
+<link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
+
+<!-- PWA Manifest -->
+<link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+
+<!-- Mobile Theme -->
+<meta name="theme-color" content="#087f68">
+
+<!-- App Icon -->
+<link rel="icon" href="{{ url_for('static', filename='icon.png') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='icon.png') }}">
+
+</head>
+
+<body>
+
+<nav>
+<a class="logo" href="/">🤝 HELP HUB</a>
+
+<div>
+<a href="/posts">Find Help</a>
+
+{% if me %}
+<a href="/dashboard">Dashboard</a>
+<a href="/post">Create Post</a>
+
+{% if me.is_admin %}
+<a href="/admin">Admin</a>
+{% endif %}
+
+<a href="/logout">Logout</a>
+
+{% else %}
+<a href="/login">Login</a>
+<a class="pill" href="/register">Join Us</a>
+{% endif %}
+</div>
+</nav>
+
+<main>
+
+{% with msgs=get_flashed_messages(with_categories=true) %}
+{% for c,m in msgs %}
+<p class="alert {{c}}">{{m}}</p>
+{% endfor %}
+{% endwith %}
+
+{% block content %}{% endblock %}
+
+</main>
+
+<footer>
+HELP HUB · A community that cares.
+</footer>
+
+<!-- Service Worker -->
+<script>
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function() {
+        navigator.serviceWorker.register(
+            "{{ url_for('static', filename='service-worker.js') }}"
+        );
+    });
+}
+</script>
+
+</body>
+</html>

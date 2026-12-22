@@ -1,0 +1,17 @@
+{
+  "name": "HELP HUB",
+  "short_name": "HELP HUB",
+  "description": "Connect people who need help with people who can help.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbfdfb",
+  "theme_color": "#087f68",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/static/icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
