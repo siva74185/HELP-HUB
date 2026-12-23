@@ -59,7 +59,12 @@ def me():
 
 @app.context_processor
 def inject(): return {"me":me()}
+@app.route("/set-language/<lang>")
+def set_language(lang):
+    if lang in ["en", "ta"]:
+        session["lang"] = lang
 
+    return redirect(request.referrer or url_for("home"))
 def login_required(fn):
     @wraps(fn)
     def inner(*a,**k):

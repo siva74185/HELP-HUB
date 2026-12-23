@@ -1,1 +1,100 @@
-{% extends 'base.html' %}{% block content %}<small>YOUR SPACE</small><h1>Hello, {{me.name}} 👋</h1><p>{{me.area}} · {{me.role}}</p><a class="btn" href="/post">＋ Create post</a><h2>Your posts</h2><section class="grid">{% for p in mine %}<article><b>{{p.category}} · {{p.kind}}</b><h3>{{p.title}}</h3><p>{{p.description}}</p><small>{{p.area}} · {{p.status}}</small></article>{% else %}<p>No posts yet.</p>{% endfor %}</section><h2>Requests you may help with</h2><section class="grid">{% for p in requests %}<article><b>{{p.category}}</b><h3>{{p.title}}</h3><p>{{p.description}}</p><small>📍 {{p.area}}</small><form method="post" action="/respond/{{p.id}}"><button class="btn">Offer to help</button></form></article>{% else %}<p>No open requests.</p>{% endfor %}</section><h2>Your connections</h2><section class="grid">{% for m in matches %}<article><b>{{m.status}}</b><h3>{{m.post.title}}</h3><p>Requester: {{m.post.owner.name}} · Volunteer: {{m.volunteer.name}}</p>{% if me.id==m.post.user_id and m.status=='pending' %}<form method="post" action="/match/{{m.id}}"><button class="btn" name="status" value="accepted">Accept</button><button class="btn light" name="status" value="declined">Decline</button></form>{% elif m.status=='accepted' %}<a class="btn" href="/chat/{{m.id}}">Messages</a>{% if me.id==m.post.user_id %}<form method="post" action="/match/{{m.id}}"><button class="btn light" name="status" value="completed">Mark completed</button></form>{% endif %}{% endif %}</article>{% else %}<p>No connections yet.</p>{% endfor %}</section>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+
+{% set ta = session.get('lang', 'en') == 'ta' %}
+
+<small>{{ 'உங்கள் பகுதி' if ta else 'YOUR SPACE' }}</small>
+
+<h1>{{ 'வணக்கம்' if ta else 'Hello' }}, {{me.name}} 👋</h1>
+<p>{{me.area}} · {{me.role}}</p>
+
+<a class="btn" href="/post">
+＋ {{ 'பதிவு உருவாக்கு' if ta else 'Create post' }}
+</a>
+
+<h2>{{ 'உங்கள் பதிவுகள்' if ta else 'Your posts' }}</h2>
+
+<section class="grid">
+{% for p in mine %}
+<article>
+<b>{{p.category}} · {{p.kind}}</b>
+<h3>{{p.title}}</h3>
+<p>{{p.description}}</p>
+<small>{{p.area}} · {{p.status}}</small>
+</article>
+{% else %}
+<p>{{ 'இதுவரை பதிவுகள் இல்லை.' if ta else 'No posts yet.' }}</p>
+{% endfor %}
+</section>
+
+<h2>{{ 'நீங்கள் உதவக்கூடிய கோரிக்கைகள்' if ta else 'Requests you may help with' }}</h2>
+
+<section class="grid">
+{% for p in requests %}
+<article>
+<b>{{p.category}}</b>
+<h3>{{p.title}}</h3>
+<p>{{p.description}}</p>
+<small>📍 {{p.area}}</small>
+
+<form method="post" action="/respond/{{p.id}}">
+<button class="btn">
+{{ 'உதவ முன்வருகிறேன்' if ta else 'Offer to help' }}
+</button>
+</form>
+</article>
+{% else %}
+<p>{{ 'திறந்த கோரிக்கைகள் இல்லை.' if ta else 'No open requests.' }}</p>
+{% endfor %}
+</section>
+
+<h2>{{ 'உங்கள் இணைப்புகள்' if ta else 'Your connections' }}</h2>
+
+<section class="grid">
+{% for m in matches %}
+<article>
+
+<b>{{m.status}}</b>
+<h3>{{m.post.title}}</h3>
+
+<p>
+{{ 'கோரிக்கை விடுத்தவர்' if ta else 'Requester' }}:
+{{m.post.owner.name}}
+·
+{{ 'தன்னார்வலர்' if ta else 'Volunteer' }}:
+{{m.volunteer.name}}
+</p>
+
+{% if me.id==m.post.user_id and m.status=='pending' %}
+<form method="post" action="/match/{{m.id}}">
+<button class="btn" name="status" value="accepted">
+{{ 'ஏற்கவும்' if ta else 'Accept' }}
+</button>
+
+<button class="btn light" name="status" value="declined">
+{{ 'நிராகரிக்கவும்' if ta else 'Decline' }}
+</button>
+</form>
+
+{% elif m.status=='accepted' %}
+
+<a class="btn" href="/chat/{{m.id}}">
+{{ 'செய்திகள்' if ta else 'Messages' }}
+</a>
+
+{% if me.id==m.post.user_id %}
+<form method="post" action="/match/{{m.id}}">
+<button class="btn light" name="status" value="completed">
+{{ 'பணி முடிந்தது' if ta else 'Mark completed' }}
+</button>
+</form>
+{% endif %}
+{% endif %}
+
+</article>
+{% else %}
+<p>{{ 'இணைப்புகள் எதுவும் இல்லை.' if ta else 'No connections yet.' }}</p>
+{% endfor %}
+</section>
+
+{% endblock %}

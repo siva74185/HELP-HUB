@@ -1,4 +1,4 @@
-const CACHE_NAME = "help-hub-v1";
+const CACHE_NAME = "help-hub-v2";
 
 const FILES_TO_CACHE = [
     "/",
@@ -11,14 +11,8 @@ self.addEventListener("install", event => {
             return cache.addAll(FILES_TO_CACHE);
         })
     );
-});
 
-self.addEventListener("fetch", event => {
-    event.respondWith(
-        caches.match(event.request).then(response => {
-            return response || fetch(event.request);
-        })
-    );
+    self.skipWaiting();
 });
 
 self.addEventListener("activate", event => {
@@ -28,6 +22,18 @@ self.addEventListener("activate", event => {
                 keys.filter(key => key !== CACHE_NAME)
                     .map(key => caches.delete(key))
             )
+        )
+    );
+
+    self.clients.claim();
+});
+
+self.addEventListener("fetch", event => {
+    if (event.request.method !== "GET") return;
+
+    event.respondWith(
+        fetch(event.request).catch(() =>
+            caches.match(event.request)
         )
     );
 });

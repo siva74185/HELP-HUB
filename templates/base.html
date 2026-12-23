@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ session.get('lang', 'en') }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7,14 +7,9 @@
 <title>{% block title %}HELP HUB{% endblock %}</title>
 
 <link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
-
-<!-- PWA Manifest -->
 <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
-
-<!-- Mobile Theme -->
 <meta name="theme-color" content="#087f68">
 
-<!-- App Icon -->
 <link rel="icon" href="{{ url_for('static', filename='icon.png') }}">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon.png') }}">
 
@@ -23,25 +18,52 @@
 <body>
 
 <nav>
+
 <a class="logo" href="/">🤝 HELP HUB</a>
 
 <div>
-<a href="/posts">Find Help</a>
+
+<a href="/posts">
+{{ 'Find Help' if session.get('lang','en') == 'en' else 'உதவி தேடு' }}
+</a>
 
 {% if me %}
-<a href="/dashboard">Dashboard</a>
-<a href="/post">Create Post</a>
+
+<a href="/dashboard">
+{{ 'Dashboard' if session.get('lang','en') == 'en' else 'முகப்பு' }}
+</a>
+
+<a href="/post">
+{{ 'Create Post' if session.get('lang','en') == 'en' else 'பதிவு செய்' }}
+</a>
 
 {% if me.is_admin %}
-<a href="/admin">Admin</a>
+<a href="/admin">Admin / நிர்வாகம்</a>
 {% endif %}
 
-<a href="/logout">Logout</a>
+<a href="/logout">
+{{ 'Logout' if session.get('lang','en') == 'en' else 'வெளியேறு' }}
+</a>
 
 {% else %}
-<a href="/login">Login</a>
-<a class="pill" href="/register">Join Us</a>
+
+<a href="/login">
+{{ 'Login' if session.get('lang','en') == 'en' else 'உள்நுழை' }}
+</a>
+
+<a class="pill" href="/register">
+{{ 'Join Us' if session.get('lang','en') == 'en' else 'இணையுங்கள்' }}
+</a>
+
 {% endif %}
+
+<a href="/set-language/en">🇬🇧 English</a>
+<a href="/set-language/ta">🇮🇳 தமிழ்</a>
+<button id="installBtn"
+onclick="installApp()"
+style="display:none;">
+📲 Install HELP HUB
+</button>
 </div>
 </nav>
 
@@ -61,8 +83,27 @@
 HELP HUB · A community that cares.
 </footer>
 
-<!-- Service Worker -->
 <script>
+let deferredPrompt;
+
+window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredPrompt = event;
+
+    const btn = document.getElementById("installBtn");
+    if (btn) btn.style.display = "block";
+});
+
+async function installApp() {
+    if (!deferredPrompt) return;
+
+    deferredPrompt.prompt();
+
+    await deferredPrompt.userChoice;
+
+    deferredPrompt = null;
+}
+
 if ("serviceWorker" in navigator) {
     window.addEventListener("load", function() {
         navigator.serviceWorker.register(

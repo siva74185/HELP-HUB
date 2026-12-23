@@ -1,1 +1,40 @@
-{% extends 'base.html' %}{% block content %}<section class="form"><small>WELCOME BACK</small><h1>Login</h1><form method="post"><label>Email<input type="email" name="email" required></label><label>Password<input type="password" name="password" required></label><button class="btn">Login</button></form><p>New here? <a href="/register">Create an account</a></p></section>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+
+{% set ta = session.get('lang', 'en') == 'ta' %}
+
+<section class="form">
+
+<small>{{ 'மீண்டும் வரவேற்கிறோம்' if ta else 'WELCOME BACK' }}</small>
+
+<h1>{{ 'உள்நுழைய' if ta else 'Login' }}</h1>
+
+<form method="post">
+
+<label>
+{{ 'மின்னஞ்சல்' if ta else 'Email' }}
+<input type="email" name="email" required>
+</label>
+
+<label>
+{{ 'கடவுச்சொல்' if ta else 'Password' }}
+<input type="password" name="password" required>
+</label>
+
+<button class="btn">
+{{ 'உள்நுழைய' if ta else 'Login' }}
+</button>
+
+</form>
+
+<p>
+{{ 'புதியவரா?' if ta else 'New here?' }}
+
+<a href="/register">
+{{ 'புதிய கணக்கை உருவாக்குங்கள்' if ta else 'Create an account' }}
+</a>
+</p>
+
+</section>
+
+{% endblock %}
