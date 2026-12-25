@@ -115,7 +115,16 @@ const normal = L.tileLayer(
 
 // Default Satellite
 satellite.addTo(map);
+// Satellite Place Names and Road Labels
+const labels = L.tileLayer(
+    'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+    {
+        attribution: 'Esri',
+        maxZoom: 19
+    }
+);
 
+labels.addTo(map);
 // Map Switch Button
 L.control.layers({
     "Satellite View": satellite,
