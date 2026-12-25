@@ -84,79 +84,181 @@
 <h2>🗺️ Nearby Help Map</h2>
 
 <div id="helpMap" style="height:400px; width:100%; border-radius:12px; margin-bottom:20px;"></div>
-
+<button type="button" onclick="showCurrentLocation()">
+    📍 Show My Location
+</button>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 
-const map = L.map('helpMap').setView([11.138752, 79.074999], 13);
+// Initialize Map
+const map = L.map('helpMap').setView(
+    [11.138752, 79.074999], 13
+);
+// Satellite Map
+const satellite = L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    {
+        attribution: 'Tiles © Esri',
+        maxZoom: 19
+    }
+);
 
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap contributors'
+// Normal Map
+const normal = L.tileLayer(
+    'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    {
+        attribution: '© OpenStreetMap'
+    }
+);
+
+// Default Satellite
+satellite.addTo(map);
+
+// Map Switch Button
+L.control.layers({
+    "Satellite View": satellite,
+    "Normal Map": normal
 }).addTo(map);
+// Selected Location Marker
+let selectedMarker;
 
+map.on('click', function(e) {
+
+    const lat = e.latlng.lat;
+    const lon = e.latlng.lng;
+
+    if (selectedMarker) {
+        map.removeLayer(selectedMarker);
+    }
+
+    selectedMarker = L.marker([lat, lon], {
+        draggable: true
+    }).addTo(map);
+
+    document.getElementById("latitude").value = lat;
+    document.getElementById("longitude").value = lon;
+
+    selectedMarker.bindPopup(`
+        <b>📍 Selected Location</b><br>
+        Latitude: ${lat.toFixed(6)}<br>
+        Longitude: ${lon.toFixed(6)}
+    `).openPopup();
+
+    selectedMarker.on('dragend', function() {
+
+        const pos = selectedMarker.getLatLng();
+
+        document.getElementById("latitude").value = pos.lat;
+        document.getElementById("longitude").value = pos.lng;
+
+        selectedMarker.setPopupContent(`
+            <b>📍 Selected Location</b><br>
+            Latitude: ${pos.lat.toFixed(6)}<br>
+            Longitude: ${pos.lng.toFixed(6)}
+        `);
+
+    });
+
+});
+
+// Marker group
+const markers = L.featureGroup().addTo(map);
+
+// Load Help Posts
 fetch('/api/map-posts')
-.then(response => response.json())
+.then(response => {
+    if (!response.ok) {
+        throw new Error("API loading failed");
+    }
+    return response.json();
+})
 .then(posts => {
-// Show user's current GPS location on map
-if (navigator.geolocation) {
-
-    navigator.geolocation.getCurrentPosition(
-
-        function(position) {
-
-            const userLat = position.coords.latitude;
-            const userLon = position.coords.longitude;
-
-            const userMarker = L.marker([userLat, userLon]).addTo(map);
-
-            userMarker.bindPopup(
-                "<b>📍 Your Current Location</b>"
-            );
-
-            L.circle([userLat, userLon], {
-                radius: 1000
-            }).addTo(map);
-
-        },
-
-        function(error) {
-            console.log("GPS location unavailable:", error.message);
-        }
-
-    );
-
-}
-    const markers = [];
 
     posts.forEach(post => {
 
         const marker = L.marker([
             post.latitude,
             post.longitude
-        ]).addTo(map);
+        ]).addTo(markers);
 
-        marker.bindPopup(
-            `<b>${post.title}</b><br>
+        marker.bindPopup(`
+            <b>${post.title}</b><br>
             Category: ${post.category}<br>
             Area: ${post.area}<br>
-            Type: ${post.kind}`
-        );
-
-        markers.push(marker);
+            Type: ${post.kind}<br>
+            ${post.description}
+        `);
 
     });
 
-    if (markers.length > 0) {
-        const group = L.featureGroup(markers);
-        map.fitBounds(group.getBounds(), {padding: [30, 30]});
+    if (markers.getLayers().length > 0) {
+        map.fitBounds(markers.getBounds(), {
+            padding: [30, 30]
+        });
     }
 
 })
-.catch(error => {
-    console.error("Map loading error:", error);
-});
+.catch(error => console.error(error));
+
+
+// Current GPS Location
+let userMarker;
+let userCircle;
+
+function showCurrentLocation() {
+
+    if (!navigator.geolocation) {
+        alert("GPS not supported");
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+
+        function(position) {
+
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+
+            if (userMarker) map.removeLayer(userMarker);
+            if (userCircle) map.removeLayer(userCircle);
+
+            userMarker = L.circleMarker([lat, lon], {
+                radius: 9,
+                color: '#ffffff',
+                weight: 3,
+                fillColor: '#3388ff',
+                fillOpacity: 1
+            }).addTo(map);
+
+            userMarker.bindPopup(
+                "<b>📍 Your Current Location</b>"
+            );
+
+            userCircle = L.circle([lat, lon], {
+                radius: 1000,
+                color: '#3388ff',
+                fillOpacity: 0.08
+            }).addTo(map);
+
+            map.setView([lat, lon], 15);
+
+            userMarker.openPopup();
+
+        },
+
+        function(error) {
+            alert("Unable to detect location. Please allow GPS permission.");
+        },
+
+        {
+            enableHighAccuracy: true,
+            timeout: 15000
+        }
+
+    );
+}
 
 </script>
 <h2>Available Help</h2>
