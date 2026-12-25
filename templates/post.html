@@ -1,1 +1,101 @@
-{% extends 'base.html' %}{% block content %}<section class="form wide"><small>COMMUNITY BOARD</small><h1>Create a post</h1><form method="post"><label>Post type<select name="kind"><option value="request">I need help</option><option value="offer">I can offer help</option></select></label><label>Category<select name="category">{% for c in ['Medical','Blood','Education','Jobs','Emergency','Daily essentials','Other'] %}<option>{{c}}</option>{% endfor %}</select></label><label>Title<input name="title" required></label><label>Description<textarea name="description" rows="5" required></textarea></label><label>Area<input name="area" value="{{me.area}}" required></label><label>Blood group (optional)<select name="blood_group"><option value="">Not applicable</option>{% for b in ['A+','A-','B+','B-','AB+','AB-','O+','O-'] %}<option>{{b}}</option>{% endfor %}</select></label><button class="btn">Publish post</button></form></section>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+
+<section class="form wide">
+    <small>COMMUNITY BOARD</small>
+    <h1>Create a post</h1>
+
+    <form method="post">
+
+        <label>Post type
+            <select name="kind">
+                <option value="request">I need help</option>
+                <option value="offer">I can offer help</option>
+            </select>
+        </label>
+
+        <label>Category
+            <select name="category">
+                {% for c in ['Medical','Blood','Education','Jobs','Emergency','Daily essentials','Other'] %}
+                <option>{{c}}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label>Title
+            <input name="title" required>
+        </label>
+
+        <label>Description
+            <textarea name="description" rows="5" required></textarea>
+        </label>
+
+        <label>Area
+            <input name="area" value="{{me.area}}" required>
+        </label>
+
+        <label>Blood group (optional)
+            <select name="blood_group">
+                <option value="">Not applicable</option>
+                {% for b in ['A+','A-','B+','B-','AB+','AB-','O+','O-'] %}
+                <option>{{b}}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <hr>
+
+        <h3>📍 Share Your Location</h3>
+
+        <button type="button" class="btn" onclick="getLocation()">
+            📍 Use My Current Location
+        </button>
+
+        <p id="locationStatus">Location not selected</p>
+
+        <input type="hidden" name="latitude" id="latitude">
+        <input type="hidden" name="longitude" id="longitude">
+
+        <button class="btn">Publish post</button>
+
+    </form>
+</section>
+
+<script>
+function getLocation() {
+
+    const status = document.getElementById("locationStatus");
+
+    if (!navigator.geolocation) {
+        status.innerText = "GPS is not supported.";
+        return;
+    }
+
+    status.innerText = "Getting your location...";
+
+    navigator.geolocation.getCurrentPosition(
+
+        function(position) {
+
+            document.getElementById("latitude").value =
+                position.coords.latitude;
+
+            document.getElementById("longitude").value =
+                position.coords.longitude;
+
+            status.innerText = "✅ Location added successfully!";
+        },
+
+        function(error) {
+            status.innerText = "Unable to get location. Please allow GPS.";
+        },
+
+        {
+            enableHighAccuracy: true,
+            timeout: 15000
+        }
+    );
+}
+</script>
+
+{% endblock %}

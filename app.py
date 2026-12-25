@@ -2,10 +2,11 @@
 import os
 from datetime import datetime
 from functools import wraps
-from flask import Flask, render_template, request, redirect, url_for, flash, session, abort
+from flask import Flask, render_template, request, redirect, url_for, flash, session, abort,jsonify
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
-
+from sqlalchemy import inspect, text
+from math import radians, sin, cos, sqrt, atan2
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "change-this-secret")
 app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL", "sqlite:///help_hub.db")
@@ -33,6 +34,8 @@ class Post(db.Model):
     category=db.Column(db.String(40),nullable=False)
     description=db.Column(db.Text,nullable=False)
     area=db.Column(db.String(120),nullable=False)
+    latitude=db.Column(db.Float,nullable=True)
+    longitude=db.Column(db.Float,nullable=True)
     blood_group=db.Column(db.String(5))
     status=db.Column(db.String(20),default="open")
     created_at=db.Column(db.DateTime,default=datetime.utcnow)
@@ -63,7 +66,7 @@ def inject(): return {"me":me()}
 def set_language(lang):
     if lang in ["en", "ta"]:
         session["lang"] = lang
-
+ 
     return redirect(request.referrer or url_for("home"))
 def login_required(fn):
     @wraps(fn)
@@ -127,21 +130,133 @@ def dashboard():
 def create_post():
     if request.method=="POST":
         f=request.form
-        p=Post(user_id=me().id,kind=f["kind"],title=f["title"],category=f["category"],
-          description=f["description"],area=f["area"],blood_group=f.get("blood_group") or None)
-        db.session.add(p); db.session.commit()
-        flash("Your post has been published.","success")
-        return redirect(url_for("dashboard"))
-    return render_template("post.html")
 
+        try:
+            lat = float(f["latitude"]) if f.get("latitude") else None
+            lon = float(f["longitude"]) if f.get("longitude") else None
+
+            if lat is not None and not (-90 <= lat <= 90):
+                raise ValueError()
+
+            if lon is not None and not (-180 <= lon <= 180):
+                raise ValueError()
+
+        except ValueError:
+            flash("Invalid location. Please try again.", "danger")
+            return redirect(url_for("create_post"))
+
+        p=Post(
+            user_id=me().id,
+            kind=f["kind"],
+            title=f["title"],
+            category=f["category"],
+            description=f["description"],
+            area=f["area"],
+            latitude=lat,
+            longitude=lon,
+            blood_group=f.get("blood_group") or None
+        )
+
+        db.session.add(p)
+        db.session.commit()
+
+        flash("Your post has been published.", "success")
+        return redirect(url_for("dashboard"))
+
+    return render_template("post.html")
+def calculate_distance(lat1, lon1, lat2, lon2):
+    R = 6371
+
+    dlat = radians(lat2 - lat1)
+    dlon = radians(lon2 - lon1)
+
+    a = (
+        sin(dlat / 2) ** 2
+        + cos(radians(lat1))
+        * cos(radians(lat2))
+        * sin(dlon / 2) ** 2
+    )
+
+    c = 2 * atan2(sqrt(a), sqrt(1 - a))
+
+    return R * c
 @app.route("/posts")
 def posts():
-    kind=request.args.get("kind","request")
-    q=Post.query.filter_by(kind=kind,status="open")
-    if request.args.get("area"): q=q.filter(Post.area.ilike("%"+request.args["area"]+"%"))
-    if request.args.get("category"): q=q.filter_by(category=request.args["category"])
-    return render_template("posts.html",items=q.order_by(Post.created_at.desc()).all(),kind=kind)
+    kind = request.args.get("kind", "request")
+    area = request.args.get("area", "")
+    category = request.args.get("category", "")
 
+    q = Post.query.filter_by(kind=kind, status="open")
+
+    if area:
+        q = q.filter(Post.area.ilike("%" + area + "%"))
+
+    if category:
+        q = q.filter_by(category=category)
+
+    blood_group = request.args.get("blood_group", "")
+
+    if blood_group:
+        q = q.filter_by(blood_group=blood_group)
+
+    items = q.order_by(Post.created_at.desc()).all()
+
+    user_lat = request.args.get("latitude", type=float)
+    user_lon = request.args.get("longitude", type=float)
+    radius = request.args.get("radius", 10, type=float)
+
+    if user_lat is not None and user_lon is not None:
+        if not (-90 <= user_lat <= 90 and -180 <= user_lon <= 180):
+            flash("Invalid location.", "danger")
+            return redirect(url_for("posts"))
+
+        if radius not in [5, 10, 25]:
+            radius = 10
+
+        nearby = []
+
+        for p in items:
+            if p.latitude is not None and p.longitude is not None:
+                distance = calculate_distance(
+                    user_lat, user_lon,
+                    p.latitude, p.longitude
+                )
+
+                if distance <= radius:
+                    p.distance = round(distance, 2)
+                    nearby.append(p)
+
+        items = nearby
+
+    return render_template(
+        "posts.html",
+        items=items,
+        kind=kind
+)  
+@app.route("/api/map-posts")     
+def map_posts(): 
+
+    posts = Post.query.filter_by(status="open").filter(
+        Post.latitude.isnot(None),
+        Post.longitude.isnot(None)
+    ).all()
+
+    data = []
+
+    for p in posts:
+        data.append({
+            "id": p.id,
+            "title": p.title,
+            "kind": p.kind,
+            "category": p.category,
+            "description": p.description,
+            "area": p.area,
+            "latitude": p.latitude,
+            "longitude": p.longitude,
+            "blood_group": p.blood_group
+        })
+
+    return jsonify(data)
 @app.route("/respond/<int:pid>",methods=["POST"])
 @login_required
 def respond(pid):
@@ -204,10 +319,31 @@ def create_admin():
         db.session.add(u); db.session.commit()
         print("Admin created. Change the default password.")
     else: print("Admin already exists.")
+def migrate_database():
+    with app.app_context():
+        inspector = inspect(db.engine)
 
+        if "post" in inspector.get_table_names():
+            columns = [col["name"] for col in inspector.get_columns("post")]
+
+            if "latitude" not in columns:
+                with db.engine.connect() as conn:
+                    conn.execute(text(
+                        "ALTER TABLE post ADD COLUMN latitude FLOAT"
+                    ))
+                    conn.commit()
+
+            if "longitude" not in columns:
+                with db.engine.connect() as conn:
+                    conn.execute(text(
+                        "ALTER TABLE post ADD COLUMN longitude FLOAT"
+                    ))
+                    conn.commit()
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()
+
+    migrate_database()
 
     app.run(
         host="0.0.0.0",

@@ -1,1 +1,209 @@
-{% extends 'base.html' %}{% block content %}<small>COMMUNITY BOARD</small><h1>{{'Volunteer offers' if kind=='offer' else 'People asking for help'}}</h1><form class="filters"><input type="hidden" name="kind" value="{{kind}}"><input name="area" placeholder="Search area"><select name="category"><option value="">All categories</option>{% for c in ['Medical','Blood','Education','Jobs','Emergency','Daily essentials','Other'] %}<option>{{c}}</option>{% endfor %}</select><button class="btn">Filter</button><a href="/posts?kind=request">Requests</a><a href="/posts?kind=offer">Offers</a></form><section class="grid">{% for p in items %}<article><b>{{p.category}}</b><h3>{{p.title}}</h3><p>{{p.description}}</p><small>📍 {{p.area}} · {{p.owner.name}}</small>{% if me and p.kind=='request' and p.user_id!=me.id %}<form method="post" action="/respond/{{p.id}}"><button class="btn">Offer to help</button></form>{% endif %}</article>{% else %}<p>No posts found.</p>{% endfor %}</section>{% endblock %}
+{% extends 'base.html' %}
+
+{% block content %}
+
+<h1>Find Help 🤝</h1>
+
+<form method="GET" action="{{ url_for('posts') }}">
+
+    <label>Help Type</label>
+    <select name="kind">
+        <option value="request" {% if kind == 'request' %}selected{% endif %}>
+            Help Request
+        </option>
+        <option value="offer" {% if kind == 'offer' %}selected{% endif %}>
+            Help Offer
+        </option>
+    </select>
+
+    <br><br>
+
+    <label>Area</label>
+    <input type="text" name="area" placeholder="Enter your area">
+
+    <br><br>
+
+    <label>Category</label>
+    <select name="category">
+        <option value="">All Categories</option>
+        <option value="Blood">Blood</option>
+        <option value="Medical">Medical</option>
+        <option value="Education">Education</option>
+        <option value="Food">Food</option>
+        <option value="Other">Other</option>
+    </select>
+
+    <br><br>
+
+    <label>Blood Group</label>
+    <select name="blood_group">
+        <option value="">All</option>
+        <option value="A+">A+</option>
+        <option value="A-">A-</option>
+        <option value="B+">B+</option>
+        <option value="B-">B-</option>
+        <option value="O+">O+</option>
+        <option value="O-">O-</option>
+        <option value="AB+">AB+</option>
+        <option value="AB-">AB-</option>
+    </select>
+
+    <br><br>
+
+    <h3>📍 Nearby Search</h3>
+
+    <input type="hidden" name="latitude" id="latitude">
+
+    <input type="hidden" name="longitude" id="longitude">
+
+    <label>Search Radius</label>
+
+    <select name="radius">
+        <option value="5">5 KM</option>
+        <option value="10" selected>10 KM</option>
+        <option value="25">25 KM</option>
+    </select>
+
+    <br><br>
+
+    <button type="button" onclick="getLocation()">
+        📍 Detect My Location
+    </button>
+
+    <p id="gps_status"></p>
+
+    <br>
+
+    <button type="submit">
+        🔍 Search
+    </button>
+
+</form>
+
+<hr>
+<h2>🗺️ Nearby Help Map</h2>
+
+<div id="helpMap" style="height:400px; width:100%; border-radius:12px; margin-bottom:20px;"></div>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+
+const map = L.map('helpMap').setView([11.138752, 79.074999], 13);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+fetch('/api/map-posts')
+.then(response => response.json())
+.then(posts => {
+
+    const markers = [];
+
+    posts.forEach(post => {
+
+        const marker = L.marker([
+            post.latitude,
+            post.longitude
+        ]).addTo(map);
+
+        marker.bindPopup(
+            `<b>${post.title}</b><br>
+            Category: ${post.category}<br>
+            Area: ${post.area}<br>
+            Type: ${post.kind}`
+        );
+
+        markers.push(marker);
+
+    });
+
+    if (markers.length > 0) {
+        const group = L.featureGroup(markers);
+        map.fitBounds(group.getBounds(), {padding: [30, 30]});
+    }
+
+})
+.catch(error => {
+    console.error("Map loading error:", error);
+});
+
+</script>
+<h2>Available Help</h2>
+
+{% for p in items %}
+
+<div class="card">
+
+    <h3>{{ p.title }}</h3>
+
+    <p><b>Category:</b> {{ p.category }}</p>
+
+    <p><b>Type:</b> {{ p.kind }}</p>
+
+    <p><b>Area:</b> {{ p.area }}</p>
+
+    <p>{{ p.description }}</p>
+
+    {% if p.blood_group %}
+        <p><b>Blood Group:</b> {{ p.blood_group }}</p>
+    {% endif %}
+
+    {% if p.distance is defined %}
+        <p>📍 Distance: {{ p.distance }} KM</p>
+    {% endif %}
+
+</div>
+
+{% else %}
+
+<p>No help posts found.</p>
+
+{% endfor %}
+
+
+<script>
+
+function getLocation() {
+
+    const status = document.getElementById("gps_status");
+
+    status.innerText = "Detecting location...";
+
+    if (!navigator.geolocation) {
+
+        status.innerText = "GPS is not supported.";
+
+        return;
+
+    }
+
+    navigator.geolocation.getCurrentPosition(
+
+        function(position) {
+
+            document.getElementById("latitude").value =
+                position.coords.latitude;
+
+            document.getElementById("longitude").value =
+                position.coords.longitude;
+
+            status.innerText = "Location detected! Now click Search.";
+
+        },
+
+        function(error) {
+
+            status.innerText = "Unable to get location. Please allow GPS permission.";
+
+        }
+
+    );
+
+}
+
+</script>
+
+{% endblock %}
