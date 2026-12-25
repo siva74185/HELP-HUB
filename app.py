@@ -227,7 +227,7 @@ def posts():
                     nearby.append(p)
 
         items = nearby
-
+        items.sort(key=lambda p: p.distance)
     return render_template(
         "posts.html",
         items=items,

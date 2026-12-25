@@ -99,7 +99,35 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
 fetch('/api/map-posts')
 .then(response => response.json())
 .then(posts => {
+// Show user's current GPS location on map
+if (navigator.geolocation) {
 
+    navigator.geolocation.getCurrentPosition(
+
+        function(position) {
+
+            const userLat = position.coords.latitude;
+            const userLon = position.coords.longitude;
+
+            const userMarker = L.marker([userLat, userLon]).addTo(map);
+
+            userMarker.bindPopup(
+                "<b>📍 Your Current Location</b>"
+            );
+
+            L.circle([userLat, userLon], {
+                radius: 1000
+            }).addTo(map);
+
+        },
+
+        function(error) {
+            console.log("GPS location unavailable:", error.message);
+        }
+
+    );
+
+}
     const markers = [];
 
     posts.forEach(post => {
@@ -137,14 +165,14 @@ fetch('/api/map-posts')
 
 <div class="card">
 
-    <h3>{{ p.title }}</h3>
+    <h3>{{ p.title }}</h3> 
 
     <p><b>Category:</b> {{ p.category }}</p>
 
     <p><b>Type:</b> {{ p.kind }}</p>
 
     <p><b>Area:</b> {{ p.area }}</p>
-
+    
     <p>{{ p.description }}</p>
 
     {% if p.blood_group %}
