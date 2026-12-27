@@ -11,6 +11,7 @@
         <option value="request" {% if kind == 'request' %}selected{% endif %}>
             Help Request
         </option>
+
         <option value="offer" {% if kind == 'offer' %}selected{% endif %}>
             Help Offer
         </option>
@@ -50,30 +51,6 @@
 
     <br><br>
 
-    <h3>📍 Nearby Search</h3>
-
-    <input type="hidden" name="latitude" id="latitude">
-
-    <input type="hidden" name="longitude" id="longitude">
-
-    <label>Search Radius</label>
-
-    <select name="radius">
-        <option value="5">5 KM</option>
-        <option value="10" selected>10 KM</option>
-        <option value="25">25 KM</option>
-    </select>
-
-    <br><br>
-
-    <button type="button" onclick="getLocation()">
-        📍 Detect My Location
-    </button>
-
-    <p id="gps_status"></p>
-
-    <br>
-
     <button type="submit">
         🔍 Search
     </button>
@@ -81,217 +58,25 @@
 </form>
 
 <hr>
-<h2>🗺️ Nearby Help Map</h2>
 
-<div id="helpMap" style="height:400px; width:100%; border-radius:12px; margin-bottom:20px;"></div>
-<button type="button" onclick="showCurrentLocation()">
-    📍 Show My Location
-</button>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-
-// Initialize Map
-const map = L.map('helpMap').setView(
-    [11.138752, 79.074999], 13
-);
-// Satellite Map
-const satellite = L.tileLayer(
-    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    {
-        attribution: 'Tiles © Esri',
-        maxZoom: 19
-    }
-);
-
-// Normal Map
-const normal = L.tileLayer(
-    'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    {
-        attribution: '© OpenStreetMap'
-    }
-);
-
-// Default Satellite
-satellite.addTo(map);
-// Satellite Place Names and Road Labels
-const labels = L.tileLayer(
-    'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-    {
-        attribution: 'Esri',
-        maxZoom: 19
-    }
-);
-
-labels.addTo(map);
-// Map Switch Button
-L.control.layers({
-    "Satellite View": satellite,
-    "Normal Map": normal
-}).addTo(map);
-// Selected Location Marker
-let selectedMarker;
-
-map.on('click', function(e) {
-
-    const lat = e.latlng.lat;
-    const lon = e.latlng.lng;
-
-    if (selectedMarker) {
-        map.removeLayer(selectedMarker);
-    }
-
-    selectedMarker = L.marker([lat, lon], {
-        draggable: true
-    }).addTo(map);
-
-    document.getElementById("latitude").value = lat;
-    document.getElementById("longitude").value = lon;
-
-    selectedMarker.bindPopup(`
-        <b>📍 Selected Location</b><br>
-        Latitude: ${lat.toFixed(6)}<br>
-        Longitude: ${lon.toFixed(6)}
-    `).openPopup();
-
-    selectedMarker.on('dragend', function() {
-
-        const pos = selectedMarker.getLatLng();
-
-        document.getElementById("latitude").value = pos.lat;
-        document.getElementById("longitude").value = pos.lng;
-
-        selectedMarker.setPopupContent(`
-            <b>📍 Selected Location</b><br>
-            Latitude: ${pos.lat.toFixed(6)}<br>
-            Longitude: ${pos.lng.toFixed(6)}
-        `);
-
-    });
-
-});
-
-// Marker group
-const markers = L.featureGroup().addTo(map);
-
-// Load Help Posts
-fetch('/api/map-posts')
-.then(response => {
-    if (!response.ok) {
-        throw new Error("API loading failed");
-    }
-    return response.json();
-})
-.then(posts => {
-
-    posts.forEach(post => {
-
-        const marker = L.marker([
-            post.latitude,
-            post.longitude
-        ]).addTo(markers);
-
-        marker.bindPopup(`
-            <b>${post.title}</b><br>
-            Category: ${post.category}<br>
-            Area: ${post.area}<br>
-            Type: ${post.kind}<br>
-            ${post.description}
-        `);
-
-    });
-
-    if (markers.getLayers().length > 0) {
-        map.fitBounds(markers.getBounds(), {
-            padding: [30, 30]
-        });
-    }
-
-})
-.catch(error => console.error(error));
-
-
-// Current GPS Location
-let userMarker;
-let userCircle;
-
-function showCurrentLocation() {
-
-    if (!navigator.geolocation) {
-        alert("GPS not supported");
-        return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-
-        function(position) {
-
-            const lat = position.coords.latitude;
-            const lon = position.coords.longitude;
-
-            if (userMarker) map.removeLayer(userMarker);
-            if (userCircle) map.removeLayer(userCircle);
-
-            userMarker = L.circleMarker([lat, lon], {
-                radius: 9,
-                color: '#ffffff',
-                weight: 3,
-                fillColor: '#3388ff',
-                fillOpacity: 1
-            }).addTo(map);
-
-            userMarker.bindPopup(
-                "<b>📍 Your Current Location</b>"
-            );
-
-            userCircle = L.circle([lat, lon], {
-                radius: 1000,
-                color: '#3388ff',
-                fillOpacity: 0.08
-            }).addTo(map);
-
-            map.setView([lat, lon], 15);
-
-            userMarker.openPopup();
-
-        },
-
-        function(error) {
-            alert("Unable to detect location. Please allow GPS permission.");
-        },
-
-        {
-            enableHighAccuracy: true,
-            timeout: 15000
-        }
-
-    );
-}
-
-</script>
 <h2>Available Help</h2>
 
 {% for p in items %}
 
 <div class="card">
 
-    <h3>{{ p.title }}</h3> 
+    <h3>{{ p.title }}</h3>
 
     <p><b>Category:</b> {{ p.category }}</p>
 
     <p><b>Type:</b> {{ p.kind }}</p>
 
     <p><b>Area:</b> {{ p.area }}</p>
-    
+
     <p>{{ p.description }}</p>
 
     {% if p.blood_group %}
         <p><b>Blood Group:</b> {{ p.blood_group }}</p>
-    {% endif %}
-
-    {% if p.distance is defined %}
-        <p>📍 Distance: {{ p.distance }} KM</p>
     {% endif %}
 
 </div>
@@ -301,48 +86,5 @@ function showCurrentLocation() {
 <p>No help posts found.</p>
 
 {% endfor %}
-
-
-<script>
-
-function getLocation() {
-
-    const status = document.getElementById("gps_status");
-
-    status.innerText = "Detecting location...";
-
-    if (!navigator.geolocation) {
-
-        status.innerText = "GPS is not supported.";
-
-        return;
-
-    }
-
-    navigator.geolocation.getCurrentPosition(
-
-        function(position) {
-
-            document.getElementById("latitude").value =
-                position.coords.latitude;
-
-            document.getElementById("longitude").value =
-                position.coords.longitude;
-
-            status.innerText = "Location detected! Now click Search.";
-
-        },
-
-        function(error) {
-
-            status.innerText = "Unable to get location. Please allow GPS permission.";
-
-        }
-
-    );
-
-}
-
-</script>
 
 {% endblock %}
