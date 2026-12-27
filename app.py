@@ -299,10 +299,10 @@ def contacts():
 
     search = request.args.get("search", "").strip()
 
-    q = User.query.filter(
-        User.is_active == True,
-        User.id != me().id
-    )
+    q = User.query.filter(User.is_active == True)
+
+    if me():
+        q = q.filter(User.id != me().id)
 
     if search:
         q = q.filter(User.name.ilike(f"%{search}%"))
