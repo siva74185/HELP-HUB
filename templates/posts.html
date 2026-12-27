@@ -49,8 +49,8 @@ areaInput.addEventListener("input", async function () {
 
     try {
         const response = await fetch(
-            `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&q=${encodeURIComponent(query)}`
-        );
+    `/api/location-search?q=${encodeURIComponent(query)}`
+);
 
         const places = await response.json();
 

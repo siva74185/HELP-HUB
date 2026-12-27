@@ -1,5 +1,6 @@
 
-import os
+import os 
+import requests
 from datetime import datetime
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, flash, session, abort,jsonify
@@ -233,7 +234,37 @@ def posts():
         "posts.html",
         items=items,
         kind=kind
-)  
+) 
+@app.route("/api/location-search")
+def location_search():
+
+    query = request.args.get("q", "").strip()
+
+    if len(query) < 3:
+        return jsonify([])
+
+    try:
+        response = requests.get(
+            "https://nominatim.openstreetmap.org/search",
+            params={
+                "format": "json",
+                "addressdetails": 1,
+                "limit": 5,
+                "q": query
+            },
+            headers={
+                "User-Agent": "HELP-HUB-App/1.0"
+            },
+            timeout=10
+        )
+
+        response.raise_for_status()
+
+        return jsonify(response.json())
+
+    except requests.RequestException as e:
+        print("Location API Error:", e)
+        return jsonify([]), 502 
 @app.route("/api/map-posts")     
 def map_posts(): 
 
