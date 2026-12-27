@@ -18,6 +18,7 @@ class User(db.Model):
     name=db.Column(db.String(100),nullable=False)
     email=db.Column(db.String(150),unique=True,nullable=False)
     phone=db.Column(db.String(20),nullable=False)
+    show_phone = db.Column(db.Boolean, default=False)
     password_hash=db.Column(db.String(255),nullable=False)
     role=db.Column(db.String(20),default="both")
     area=db.Column(db.String(120),nullable=False)
@@ -293,7 +294,26 @@ def chat(mid):
         return redirect(url_for("chat",mid=mid))
     messages=Message.query.filter_by(match_id=mid).order_by(Message.created_at).all()
     return render_template("chat.html",match=m,messages=messages)
+@app.route("/contacts")
+def contacts():
 
+    search = request.args.get("search", "").strip()
+
+    q = User.query.filter(
+        User.is_active == True,
+        User.id != me().id
+    )
+
+    if search:
+        q = q.filter(User.name.ilike(f"%{search}%"))
+
+    users = q.order_by(User.name.asc()).all()
+
+    return render_template(
+        "contacts.html",
+        users=users,
+        search=search
+    )
 @app.route("/admin")
 @login_required
 def admin():
