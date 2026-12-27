@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block title %}Contacts - HELP HUB{% endblock %}
+
+{% block content %}
+
+<h1>👥 HELP HUB Contacts</h1>
+
+<form method="GET" action="/contacts">
+
+    <input
+        type="text"
+        name="search"
+        placeholder="Search people..."
+        value="{{ search }}"
+    >
+
+    <button type="submit">🔍 Search</button>
+
+</form>
+
+<div class="contacts-list">
+
+{% for user in users %}
+
+<div class="contact-card">
+
+    <h3>👤 {{ user.name }}</h3>
+
+    <p>📍 {{ user.area }}</p>
+
+    {% if user.show_phone %}
+
+        <a href="tel:{{ user.phone }}">
+            📞 Call
+        </a>
+
+        <a href="https://wa.me/{{ user.phone }}">
+            💬 WhatsApp
+        </a>
+
+    {% else %}
+
+        <p>🔒 Phone number is private</p>
+
+    {% endif %}
+
+</div>
+
+{% else %}
+
+<p>No contacts found.</p>
+
+{% endfor %}
+
+</div>
+
+{% endblock %}
