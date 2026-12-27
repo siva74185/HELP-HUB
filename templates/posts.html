@@ -19,10 +19,54 @@
 
     <br><br>
 
-    <label>Area</label>
-    <input type="text" name="area" placeholder="Enter your area">
+    <label>Location</label>
 
-    <br><br>
+<input
+    type="text"
+    id="area"
+    name="area"
+    placeholder="Type your location..."
+    list="locationSuggestions"
+    autocomplete="off"
+>
+
+<datalist id="locationSuggestions"></datalist>
+
+<br><br>
+
+<script>
+const areaInput = document.getElementById("area");
+const suggestions = document.getElementById("locationSuggestions");
+
+areaInput.addEventListener("input", async function () {
+
+    const query = this.value.trim();
+
+    if (query.length < 3) {
+        suggestions.innerHTML = "";
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&q=${encodeURIComponent(query)}`
+        );
+
+        const places = await response.json();
+
+        suggestions.innerHTML = "";
+
+        places.forEach(place => {
+            const option = document.createElement("option");
+            option.value = place.display_name;
+            suggestions.appendChild(option);
+        });
+
+    } catch (error) {
+        console.log("Location search error:", error);
+    }
+});
+</script>
 
     <label>Category</label>
     <select name="category">
