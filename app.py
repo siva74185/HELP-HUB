@@ -372,24 +372,51 @@ def create_admin():
     else: print("Admin already exists.")
 def migrate_database():
     with app.app_context():
-        inspector = inspect(db.engine)
 
-        if "post" in inspector.get_table_names():
-            columns = [col["name"] for col in inspector.get_columns("post")]
+        inspector = inspect(db.engine)
+        tables = inspector.get_table_names()
+
+        # USER TABLE
+        if "user" in tables:
+            columns = [
+                col["name"]
+                for col in inspector.get_columns("user")
+            ]
+
+            if "show_phone" not in columns:
+                with db.engine.begin() as conn:
+                    conn.execute(text(
+                        "ALTER TABLE user ADD COLUMN show_phone BOOLEAN NOT NULL DEFAULT 0"
+                    ))
+
+                print("show_phone column added")
+
+        # POST TABLE
+        if "post" in tables:
+            columns = [
+                col["name"]
+                for col in inspector.get_columns("post")
+            ]
 
             if "latitude" not in columns:
-                with db.engine.connect() as conn:
+                with db.engine.begin() as conn:
                     conn.execute(text(
                         "ALTER TABLE post ADD COLUMN latitude FLOAT"
                     ))
-                    conn.commit()
 
             if "longitude" not in columns:
-                with db.engine.connect() as conn:
+                with db.engine.begin() as conn:
                     conn.execute(text(
                         "ALTER TABLE post ADD COLUMN longitude FLOAT"
                     ))
-                    conn.commit()
+
+        print("Database migration completed")
+
+
+with app.app_context():
+    db.create_all()
+
+migrate_database()
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()
